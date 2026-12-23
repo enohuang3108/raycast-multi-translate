@@ -1,12 +1,13 @@
 import type { ReactElement } from 'react'
 import { useEffect, useState } from 'react'
+import type { LaunchProps } from '@raycast/api'
 import { Action, ActionPanel, Icon, List, Toast, showToast } from '@raycast/api'
 import { usePromise } from '@raycast/utils'
 import type { LanguageCode } from '../data/languages'
 import { getLanguageName, languages, languagesByCode } from '../data/languages'
 import { translateAll } from '../logic/translator'
 import { targetLanguages, useDebouncedValue, useSystemSelection } from '../logic/hooks'
-import { unicodeTransform } from '../logic/text'
+import { toSingleLine, unicodeTransform } from '../logic/text'
 import { spellcheck } from '../logic/spellcheck'
 import { webDictionaries } from '../data/web-dictionaries'
 import { SpellcheckItem } from './SpellcheckItem'
@@ -14,17 +15,26 @@ import { TranslateDetail } from './TranslateDetail'
 
 const langReg = new RegExp(`[>:/](${Object.keys(languagesByCode).join('|')})$`, 'i')
 
-export function Main(): ReactElement {
+export function Main({ launchContext }: LaunchProps<{ launchContext?: { text?: string } }>): ReactElement {
+  const launchText = launchContext?.text
   const langs = targetLanguages
   const [isShowingDetail, setIsShowingDetail] = useState(true)
-  const [input, setInput] = useState('')
-  const [systemSelection] = useSystemSelection()
+  const [input, setInput] = useState(() => toSingleLine(launchText ?? ''))
+  const [selection, setSelection] = useState(launchText ?? '')
+  const selectionStatus = useSystemSelection(launchText, (text) => {
+    setSelection(text)
+    // 使用者已經開始打字就不要蓋掉
+    setInput(current => current || toSingleLine(text))
+  })
   const [selectedId, setSelectedId] = useState<string>()
 
   const [userLangFrom, setUserLangFrom] = useState<LanguageCode>()
   const [inlineLangFrom, setInlineLangFrom] = useState<LanguageCode>('auto')
 
-  const rawSourceText = (input.trim() || systemSelection)
+  // 輸入框只有單行；沒改過內容時用原文翻譯，保留換行
+  const rawSourceText = selection && toSingleLine(input) === toSingleLine(selection)
+    ? selection
+    : input.trim()
   const sourceText = rawSourceText
     .replace(langReg, (_, lang) => {
       const _lang = lang.toLowerCase()
@@ -66,7 +76,7 @@ export function Main(): ReactElement {
 
   return (
     <List
-      searchBarPlaceholder={systemSelection?.replace(/\n/g, ' ') || 'Enter text to translate'}
+      searchBarPlaceholder={selectionStatus === 'missing' ? 'No selected text found, type or paste here' : 'Enter text to translate'}
       searchBarAccessory={
         <List.Dropdown
           tooltip='Source language'
@@ -106,7 +116,7 @@ export function Main(): ReactElement {
       }
       searchText={input}
       onSearchTextChange={setInput}
-      isLoading={isLoading}
+      isLoading={isLoading || selectionStatus === 'loading'}
       isShowingDetail={isShowingDetail}
       throttle
       selectedItemId={selectedId}

@@ -22,3 +22,7 @@ export function unicodeTransform(text: string, to: FontNames, from: FontNames = 
       return c
     }).join('')
 }
+
+export function toSingleLine(text: string) {
+  return text.replace(/\s+/g, ' ').trim()
+}

@@ -25,6 +25,12 @@
       "title": "MultiTranslate",
       "description": "Translate to multiple languages",
       "mode": "view"
+    },
+    {
+      "name": "translate-selection",
+      "title": "Translate Selected Text",
+      "description": "Translate the text selected in the frontmost application",
+      "mode": "no-view"
     }
   ],
   "preferences": [
@@ -3165,7 +3171,6 @@
     "prepare": "tsx scripts/prepare.ts"
   },
   "dependencies": {
-    "@iamtraction/google-translate": "^2.0.1",
     "@raycast/api": "^1.101.1",
     "@raycast/utils": "^2.2.0",
     "diff": "^8.0.2",
